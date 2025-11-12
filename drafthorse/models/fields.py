@@ -1,4 +1,5 @@
 from decimal import Decimal
+from typing import Any, Optional, Union, TYPE_CHECKING, overload
 
 from . import BASIC, NS_UDT
 from .container import (
@@ -8,9 +9,14 @@ from .container import (
     StringContainer,
 )
 
+if TYPE_CHECKING:
+    from .elements import Element
+
 
 class Field:
-    def __init__(self, cls, default=False, required=False, profile=BASIC, _d=None):
+    name: str
+
+    def __init__(self, cls: type[Any], default: bool = False, required: bool = False, profile: str = BASIC, _d: Optional[str] = None) -> None:
         self.cls = cls
         self.required = required
         self.default = default
@@ -18,38 +24,38 @@ class Field:
         self.profile = profile
         super().__init__()
 
-    def initialize(self):
-        return self.cls(required=self.required)
+    def initialize(self) -> Any:
+        return self.cls(required=self.required)  # type: ignore[call-arg]
 
-    def __get__(self, instance, objtype):
+    def __get__(self, instance: Any, objtype: Optional[type] = None) -> Any:
         if instance._data.get(self.name, None) is None:
             instance._data[self.name] = self.initialize()
         return instance._data[self.name]
 
-    def __set__(self, instance, value):
+    def __set__(self, instance: Any, value: Any) -> None:
         raise AttributeError("Read-only!")
 
-    def __delete__(self, instance):
+    def __delete__(self, instance: Any) -> None:
         del instance._data[self.name]
 
-    def __set_name__(self, owner, name):
+    def __set_name__(self, owner: type, name: str) -> None:
         self.name = name
 
 
 class StringField(Field):
     def __init__(
-        self, namespace, tag, default=False, required=False, profile=BASIC, _d=None
-    ):
+        self, namespace: str, tag: str, default: bool = False, required: bool = False, profile: str = BASIC, _d: Optional[str] = None
+    ) -> None:
         from .elements import StringElement
 
         super().__init__(StringElement, default, required, profile, _d)
         self.namespace = namespace
         self.tag = tag
 
-    def initialize(self):
-        return self.cls(self.namespace, self.tag)
+    def initialize(self) -> Any:
+        return self.cls(self.namespace, self.tag)  # type: ignore[call-arg]
 
-    def __set__(self, instance, value):
+    def __set__(self, instance: Any, value: str) -> None:
         if instance._data.get(self.name, None) is None:
             instance._data[self.name] = self.initialize()
         instance._data[self.name]._text = value
@@ -57,18 +63,18 @@ class StringField(Field):
 
 class AgencyIDField(Field):
     def __init__(
-        self, namespace, tag, default=False, required=False, profile=BASIC, _d=None
-    ):
+        self, namespace: str, tag: str, default: bool = False, required: bool = False, profile: str = BASIC, _d: Optional[str] = None
+    ) -> None:
         from .elements import AgencyIDElement
 
         super().__init__(AgencyIDElement, default, required, profile, _d)
         self.namespace = namespace
         self.tag = tag
 
-    def initialize(self):
-        return self.cls(self.namespace, self.tag)
+    def initialize(self) -> Any:
+        return self.cls(self.namespace, self.tag)  # type: ignore[call-arg]
 
-    def __set__(self, instance, value):
+    def __set__(self, instance: Any, value: Union[tuple[str, str], list[str]]) -> None:
         if instance._data.get(self.name, None) is None:
             instance._data[self.name] = self.initialize()
 
@@ -80,18 +86,18 @@ class AgencyIDField(Field):
 
 class ClassificationField(Field):
     def __init__(
-        self, namespace, tag, default=False, required=False, profile=BASIC, _d=None
-    ):
+        self, namespace: str, tag: str, default: bool = False, required: bool = False, profile: str = BASIC, _d: Optional[str] = None
+    ) -> None:
         from .elements import ClassificationElement
 
         super().__init__(ClassificationElement, default, required, profile, _d)
         self.namespace = namespace
         self.tag = tag
 
-    def initialize(self):
-        return self.cls(self.namespace, self.tag)
+    def initialize(self) -> Any:
+        return self.cls(self.namespace, self.tag)  # type: ignore[call-arg]
 
-    def __set__(self, instance, value):
+    def __set__(self, instance: Any, value: Union[tuple[str, str, str], list[str]]) -> None:
         if instance._data.get(self.name, None) is None:
             instance._data[self.name] = self.initialize()
 
@@ -104,18 +110,18 @@ class ClassificationField(Field):
 
 class IDField(Field):
     def __init__(
-        self, namespace, tag, default=False, required=False, profile=BASIC, _d=None
-    ):
+        self, namespace: str, tag: str, default: bool = False, required: bool = False, profile: str = BASIC, _d: Optional[str] = None
+    ) -> None:
         from .elements import IDElement
 
         super().__init__(IDElement, default, required, profile, _d)
         self.namespace = namespace
         self.tag = tag
 
-    def initialize(self):
-        return self.cls(self.namespace, self.tag)
+    def initialize(self) -> Any:
+        return self.cls(self.namespace, self.tag)  # type: ignore[call-arg]
 
-    def __set__(self, instance, value):
+    def __set__(self, instance: Any, value: Union[str, tuple[str, str], list[str]]) -> None:
         if instance._data.get(self.name, None) is None:
             instance._data[self.name] = self.initialize()
 
@@ -133,15 +139,15 @@ class IDField(Field):
 
 class CurrencyField(Field):
     def __init__(
-        self, namespace, tag, default=False, required=False, profile=BASIC, _d=None
-    ):
+        self, namespace: str, tag: str, default: bool = False, required: bool = False, profile: str = BASIC, _d: Optional[str] = None
+    ) -> None:
         from .elements import CurrencyElement
 
         super().__init__(CurrencyElement, default, required, profile, _d)
         self.namespace = namespace
         self.tag = tag
 
-    def __set__(self, instance, value):
+    def __set__(self, instance: Any, value: Union[int, float, Decimal, tuple[Union[int, float, Decimal], Optional[str]], list[Any]]) -> None:
         if instance._data.get(self.name, None) is None:
             instance._data[self.name] = self.initialize()
 
@@ -153,40 +159,40 @@ class CurrencyField(Field):
         instance._data[self.name]._amount = value[0]
         instance._data[self.name]._currency = value[1]
 
-    def initialize(self):
-        return self.cls(self.namespace, self.tag)
+    def initialize(self) -> Any:
+        return self.cls(self.namespace, self.tag)  # type: ignore[call-arg]
 
 
 class DecimalField(Field):
     def __init__(
-        self, namespace, tag, default=False, required=False, profile=BASIC, _d=None
-    ):
+        self, namespace: str, tag: str, default: bool = False, required: bool = False, profile: str = BASIC, _d: Optional[str] = None
+    ) -> None:
         from .elements import DecimalElement
 
         super().__init__(DecimalElement, default, required, profile, _d)
         self.namespace = namespace
         self.tag = tag
 
-    def __set__(self, instance, value):
+    def __set__(self, instance: Any, value: Union[Decimal, int, float]) -> None:
         if instance._data.get(self.name, None) is None:
             instance._data[self.name] = self.initialize()
         instance._data[self.name]._value = value
 
-    def initialize(self):
-        return self.cls(self.namespace, self.tag)
+    def initialize(self) -> Any:
+        return self.cls(self.namespace, self.tag)  # type: ignore[call-arg]
 
 
 class QuantityField(Field):
     def __init__(
-        self, namespace, tag, default=False, required=False, profile=BASIC, _d=None
-    ):
+        self, namespace: str, tag: str, default: bool = False, required: bool = False, profile: str = BASIC, _d: Optional[str] = None
+    ) -> None:
         from .elements import QuantityElement
 
         super().__init__(QuantityElement, default, required, profile, _d)
         self.namespace = namespace
         self.tag = tag
 
-    def __set__(self, instance, value):
+    def __set__(self, instance: Any, value: Union[tuple[Union[int, float, Decimal, str], str], list[Any]]) -> None:
         if instance._data.get(self.name, None) is None:
             instance._data[self.name] = self.initialize()
 
@@ -195,21 +201,21 @@ class QuantityField(Field):
         instance._data[self.name]._amount = value[0]
         instance._data[self.name]._unit_code = value[1]
 
-    def initialize(self):
-        return self.cls(self.namespace, self.tag)
+    def initialize(self) -> Any:
+        return self.cls(self.namespace, self.tag)  # type: ignore[call-arg]
 
 
 class BinaryObjectField(Field):
     def __init__(
-        self, namespace, tag, default=False, required=False, profile=BASIC, _d=None
-    ):
+        self, namespace: str, tag: str, default: bool = False, required: bool = False, profile: str = BASIC, _d: Optional[str] = None
+    ) -> None:
         from .elements import BinaryObjectElement
 
         super().__init__(BinaryObjectElement, default, required, profile, _d)
         self.namespace = namespace
         self.tag = tag
 
-    def __set__(self, instance, value):
+    def __set__(self, instance: Any, value: Union[tuple[str, str, str], list[str]]) -> None:
         if instance._data.get(self.name, None) is None:
             instance._data[self.name] = self.initialize()
 
@@ -221,40 +227,40 @@ class BinaryObjectField(Field):
         instance._data[self.name]._filename = value[1]
         instance._data[self.name]._mime_code = value[0]
 
-    def initialize(self):
-        return self.cls(self.namespace, self.tag)
+    def initialize(self) -> Any:
+        return self.cls(self.namespace, self.tag)  # type: ignore[call-arg]
 
 
 class IndicatorField(Field):
     def __init__(
-        self, namespace, tag, default=False, required=False, profile=BASIC, _d=None
-    ):
+        self, namespace: str, tag: str, default: bool = False, required: bool = False, profile: str = BASIC, _d: Optional[str] = None
+    ) -> None:
         from .elements import IndicatorElement
 
         super().__init__(IndicatorElement, default, required, profile, _d)
         self.namespace = namespace
         self.tag = tag
 
-    def __set__(self, instance, value):
+    def __set__(self, instance: Any, value: bool) -> None:
         if instance._data.get(self.name, None) is None:
             instance._data[self.name] = self.initialize()
         instance._data[self.name]._value = value
 
-    def initialize(self):
-        return self.cls(self.namespace, self.tag)
+    def initialize(self) -> Any:
+        return self.cls(self.namespace, self.tag)  # type: ignore[call-arg]
 
 
 class DateTimeField(Field):
     def __init__(
         self,
-        namespace,
-        tag,
-        default=False,
-        required=False,
-        profile=BASIC,
-        _d=None,
-        date_time_namespace=NS_UDT,
-    ):
+        namespace: str,
+        tag: str,
+        default: bool = False,
+        required: bool = False,
+        profile: str = BASIC,
+        _d: Optional[str] = None,
+        date_time_namespace: str = NS_UDT,
+    ) -> None:
         from .elements import DateTimeElement
 
         super().__init__(DateTimeElement, default, required, profile, _d)
@@ -262,82 +268,82 @@ class DateTimeField(Field):
         self.tag = tag
         self._date_time_namespace = date_time_namespace
 
-    def __set__(self, instance, value):
+    def __set__(self, instance: Any, value: Any) -> None:
         if instance._data.get(self.name, None) is None:
             instance._data[self.name] = self.initialize()
         instance._data[self.name]._value = value
 
-    def initialize(self):
-        return self.cls(
+    def initialize(self) -> Any:
+        return self.cls(  # type: ignore[call-arg]
             self.namespace, self.tag, date_time_namespace=self._date_time_namespace
         )
 
 
 class DirectDateTimeField(Field):
     def __init__(
-        self, namespace, tag, default=False, required=False, profile=BASIC, _d=None
-    ):
+        self, namespace: str, tag: str, default: bool = False, required: bool = False, profile: str = BASIC, _d: Optional[str] = None
+    ) -> None:
         from .elements import DirectDateTimeElement
 
         super().__init__(DirectDateTimeElement, default, required, profile, _d)
         self.namespace = namespace
         self.tag = tag
 
-    def __set__(self, instance, value):
+    def __set__(self, instance: Any, value: Any) -> None:
         if instance._data.get(self.name, None) is None:
             instance._data[self.name] = self.initialize()
         instance._data[self.name]._value = value
 
-    def initialize(self):
-        return self.cls(self.namespace, self.tag)
+    def initialize(self) -> Any:
+        return self.cls(self.namespace, self.tag)  # type: ignore[call-arg]
 
 
 class MultiField(Field):
     def __init__(
-        self, inner_type, default=False, required=False, profile=BASIC, _d=None
-    ):
+        self, inner_type: type[Any], default: bool = False, required: bool = False, profile: str = BASIC, _d: Optional[str] = None
+    ) -> None:
         super().__init__(Container, default, required, profile, _d)
         self.inner_type = inner_type
 
-    def initialize(self):
-        return self.cls(child_type=self.inner_type)
+    def initialize(self) -> Any:
+        return self.cls(child_type=self.inner_type)  # type: ignore[call-arg]
 
 
 class MultiStringField(Field):
     def __init__(
-        self, namespace, tag, default=False, required=False, profile=BASIC, _d=None
-    ):
+        self, namespace: str, tag: str, default: bool = False, required: bool = False, profile: str = BASIC, _d: Optional[str] = None
+    ) -> None:
         super().__init__(StringContainer, default, required, profile, _d)
         self.namespace = namespace
         self.tag = tag
 
-    def initialize(self):
-        return self.cls(child_type=str, namespace=self.namespace, tag=self.tag)
+    def initialize(self) -> Any:
+        return self.cls(child_type=str, namespace=self.namespace, tag=self.tag)  # type: ignore[call-arg]
 
 
 class MultiCurrencyField(Field):
     def __init__(
-        self, namespace, tag, default=False, required=False, profile=BASIC, _d=None
-    ):
+        self, namespace: str, tag: str, default: bool = False, required: bool = False, profile: str = BASIC, _d: Optional[str] = None
+    ) -> None:
         super().__init__(CurrencyContainer, default, required, profile, _d)
         self.namespace = namespace
         self.tag = tag
 
-    def initialize(self):
-        return self.cls(
+    def initialize(self) -> Any:
+        return self.cls(  # type: ignore[call-arg]
             child_type=(tuple, list), namespace=self.namespace, tag=self.tag
         )
 
 
 class MultiIDField(Field):
     def __init__(
-        self, namespace, tag, default=False, required=False, profile=BASIC, _d=None
-    ):
+        self, namespace: str, tag: str, default: bool = False, required: bool = False, profile: str = BASIC, _d: Optional[str] = None
+    ) -> None:
         super().__init__(IDContainer, default, required, profile, _d)
         self.namespace = namespace
         self.tag = tag
 
-    def initialize(self):
-        return self.cls(
+    def initialize(self) -> Any:
+        return self.cls(  # type: ignore[call-arg]
             child_type=(tuple, list), namespace=self.namespace, tag=self.tag
         )

@@ -1,4 +1,5 @@
 import xml.etree.cElementTree as ET
+from typing import TYPE_CHECKING
 
 from .container import StringContainer, Container
 from .note import IncludedNote
@@ -14,6 +15,9 @@ from .fields import (
     StringField,
 )
 from .trade import TradeTransaction
+
+if TYPE_CHECKING:
+    from xml.etree.ElementTree import Element as ETElement
 
 
 class GuidelineDocumentContextParameter(Element):
@@ -100,7 +104,7 @@ class Document(Element):
     context: DocumentContext = Field(DocumentContext, required=True)
     header: Header = Field(Header, required=True)
     trade: TradeTransaction = Field(TradeTransaction, required=True)
-    __namespaces = {
+    __namespaces: dict[str, str] = {
         "rsm": NS_RSM,
         "qdt": NS_QDT,
         "ram": NS_RAM,
@@ -109,21 +113,21 @@ class Document(Element):
         "udt": NS_UDT,
     }
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
         for ns, url in self.__namespaces.items():
             ET.register_namespace(ns, url)
 
-    def serialize(self, schema="FACTUR-X_BASIC"):
+    def serialize(self, schema: str = "FACTUR-X_BASIC") -> bytes:
         # First pass
         xml = super().serialize(schema)
 
         # Second pass to ensure all namespaces are defined even if they are unused
-        root = ET.fromstring(xml)
+        root: ETElement = ET.fromstring(xml)
         for ns, url in self.__namespaces.items():
             if f"xmlns:{ns}".encode() not in xml:
                 root.set(f"xmlns:{ns}", url)
-        return ET.tostring(root, "utf-8", xml_declaration=True)
+        return ET.tostring(root, "utf-8", xml_declaration=True)  # type: ignore[return-value]
 
     class Meta:
         namespace = NS_RSM

@@ -27,6 +27,7 @@
 import logging
 from datetime import datetime, timezone
 from io import BytesIO
+from typing import Any, Optional
 from lxml import etree
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import (
@@ -41,10 +42,16 @@ from xml.sax.saxutils import escape as xml_escape
 
 from drafthorse.xmp_schema import XMP_SCHEMA
 
-logger = logging.getLogger("drafthorse")
+logger: logging.Logger = logging.getLogger("drafthorse")
 
 
-def attach_xml(original_pdf, xml_data, level=None, metadata=None, lang=None):
+def attach_xml(
+    original_pdf: bytes,
+    xml_data: bytes,
+    level: Optional[str] = None,
+    metadata: Optional[dict[str, str]] = None,
+    lang: Optional[str] = None,
+) -> bytes:
     """
     Create the ZUGFeRD invoice by attaching
     the input XML and proper metadata
@@ -108,13 +115,13 @@ def attach_xml(original_pdf, xml_data, level=None, metadata=None, lang=None):
     return outbuffer.read()
 
 
-def _get_original_output_intents(original_pdf):
+def _get_original_output_intents(original_pdf: PdfReader) -> list[tuple[Any, Any]]:
     """
     Get output intents from input PDF
     :param original_pdf: Input PDF
     :return: Output PDF metadata information
     """
-    output_intents = []
+    output_intents: list[tuple[Any, Any]] = []
     try:
         pdf_root = original_pdf.trailer["/Root"]
         ori_output_intents = pdf_root["/OutputIntents"]
@@ -131,13 +138,13 @@ def _get_original_output_intents(original_pdf):
     return output_intents
 
 
-def _prepare_pdf_metadata_txt(pdf_metadata):
+def _prepare_pdf_metadata_txt(pdf_metadata: dict[str, str]) -> dict[str, str]:
     """
     Create PDF info for the Document Properties section
     :param pdf_metadata: Metadata
     :return: PDF info
     """
-    pdf_date = datetime.now(tz=timezone.utc).strftime("D:%Y%m%d%H%M%SZ")
+    pdf_date: str = datetime.now(tz=timezone.utc).strftime("D:%Y%m%d%H%M%SZ")
     return {
         "/Author": pdf_metadata.get("author", ""),
         "/CreationDate": pdf_date,
@@ -149,7 +156,7 @@ def _prepare_pdf_metadata_txt(pdf_metadata):
     }
 
 
-def _prepare_xmp_metadata(profile, pdf_metadata):
+def _prepare_xmp_metadata(profile: str, pdf_metadata: dict[str, str]) -> bytes:
     """
     Prepare pdf metadata using the FACTUR-X XMP extension schema
     :param profile: Invoice profile
@@ -158,11 +165,11 @@ def _prepare_xmp_metadata(profile, pdf_metadata):
     """
     # Input metadata gets embedded in the XMP metadata inside XML nodes.
     # All values _should_ be strings, but that's not asserted anywhere so convert just in case
-    escaped_metadata = {
+    escaped_metadata: dict[str, str] = {
         key: xml_escape(str(value)) for key, value in pdf_metadata.items()
     }
 
-    xml_str = XMP_SCHEMA.format(
+    xml_str: str = XMP_SCHEMA.format(
         title=escaped_metadata.get("title", ""),
         author=escaped_metadata.get("author", ""),
         subject=escaped_metadata.get("subject", ""),
@@ -179,13 +186,13 @@ def _prepare_xmp_metadata(profile, pdf_metadata):
 
 
 def _update_metadata_add_attachment(
-    pdf_filestream,
-    facturx_xml_str,
-    pdf_metadata,
-    facturx_level,
-    output_intents,
-    lang=None,
-):
+    pdf_filestream: PdfWriter,
+    facturx_xml_str: bytes,
+    pdf_metadata: dict[str, str],
+    facturx_level: str,
+    output_intents: list[tuple[Any, Any]],
+    lang: Optional[str] = None,
+) -> None:
     """
     Update PDF metadata and attach XML file
     :param pdf_filestream: PDF data
@@ -198,8 +205,8 @@ def _update_metadata_add_attachment(
     # Disable encoding
     # md5sum = hashlib.md5(facturx_xml_str).hexdigest()
     # md5sum_obj = create_string_object(md5sum)
-    pdf_date = datetime.now(tz=timezone.utc).strftime("D:%Y%m%d%H%M%SZ")
-    params_dict = DictionaryObject(
+    pdf_date: str = datetime.now(tz=timezone.utc).strftime("D:%Y%m%d%H%M%SZ")
+    params_dict: DictionaryObject = DictionaryObject(
         {
             # NameObject('/CheckSum'): md5sum_obj,
             NameObject("/ModDate"): create_string_object(pdf_date),
@@ -207,7 +214,7 @@ def _update_metadata_add_attachment(
             NameObject("/Size"): NumberObject(len(facturx_xml_str)),
         }
     )
-    file_entry = DecodedStreamObject()
+    file_entry: DecodedStreamObject = DecodedStreamObject()
     file_entry.set_data(facturx_xml_str)
     file_entry.update(
         {
@@ -216,14 +223,14 @@ def _update_metadata_add_attachment(
             NameObject("/Subtype"): NameObject("/text/xml"),
         }
     )
-    file_entry_obj = pdf_filestream._add_object(file_entry)
+    file_entry_obj: Any = pdf_filestream._add_object(file_entry)
     # The Filespec entry
-    ef_dict = DictionaryObject(
+    ef_dict: DictionaryObject = DictionaryObject(
         {NameObject("/F"): file_entry_obj, NameObject("/UF"): file_entry_obj}
     )
 
-    fname_obj = create_string_object("factur-x.xml")
-    filespec_dict = DictionaryObject(
+    fname_obj: Any = create_string_object("factur-x.xml")
+    filespec_dict: DictionaryObject = DictionaryObject(
         {
             NameObject("/AFRelationship"): NameObject(
                 "/Data" if facturx_level in ("BASIC-WL", "MINIMUM") else "/Alternative"
@@ -237,35 +244,35 @@ def _update_metadata_add_attachment(
             NameObject("/UF"): fname_obj,
         }
     )
-    filespec_obj = pdf_filestream._add_object(filespec_dict)
-    name_arrayobj_cdict = {fname_obj: filespec_obj}
-    name_arrayobj_content_sort = sorted(name_arrayobj_cdict.items(), key=lambda x: x[0])
-    name_arrayobj_content_final = []
-    af_list = []
+    filespec_obj: Any = pdf_filestream._add_object(filespec_dict)
+    name_arrayobj_cdict: dict[Any, Any] = {fname_obj: filespec_obj}
+    name_arrayobj_content_sort: list[tuple[Any, Any]] = sorted(name_arrayobj_cdict.items(), key=lambda x: x[0])
+    name_arrayobj_content_final: list[Any] = []
+    af_list: list[Any] = []
     for fname_obj, filespec_obj in name_arrayobj_content_sort:
         name_arrayobj_content_final += [fname_obj, filespec_obj]
         af_list.append(filespec_obj)
-    embedded_files_names_dict = DictionaryObject(
+    embedded_files_names_dict: DictionaryObject = DictionaryObject(
         {NameObject("/Names"): ArrayObject(name_arrayobj_content_final)}
     )
     # Then create the entry for the root, as it needs a
     # reference to the Filespec
-    embedded_files_dict = DictionaryObject(
+    embedded_files_dict: DictionaryObject = DictionaryObject(
         {NameObject("/EmbeddedFiles"): embedded_files_names_dict}
     )
-    res_output_intents = []
+    res_output_intents: list[Any] = []
     for output_intent_dict, dest_output_profile_dict in output_intents:
-        dest_output_profile_obj = pdf_filestream._add_object(dest_output_profile_dict)
+        dest_output_profile_obj: Any = pdf_filestream._add_object(dest_output_profile_dict)
         # TODO detect if there are no other objects in output_intent_dest_obj
         # than /DestOutputProfile
         output_intent_dict.update(
             {NameObject("/DestOutputProfile"): dest_output_profile_obj}
         )
-        output_intent_obj = pdf_filestream._add_object(output_intent_dict)
+        output_intent_obj: Any = pdf_filestream._add_object(output_intent_dict)
         res_output_intents.append(output_intent_obj)
     # Update the root
-    metadata_xml_str = _prepare_xmp_metadata(facturx_level, pdf_metadata)
-    metadata_file_entry = DecodedStreamObject()
+    metadata_xml_str: bytes = _prepare_xmp_metadata(facturx_level, pdf_metadata)
+    metadata_file_entry: DecodedStreamObject = DecodedStreamObject()
     metadata_file_entry.set_data(metadata_xml_str)
     metadata_file_entry.update(
         {
@@ -273,8 +280,8 @@ def _update_metadata_add_attachment(
             NameObject("/Type"): NameObject("/Metadata"),
         }
     )
-    metadata_obj = pdf_filestream._add_object(metadata_file_entry)
-    af_value_obj = pdf_filestream._add_object(ArrayObject(af_list))
+    metadata_obj: Any = pdf_filestream._add_object(metadata_file_entry)
+    af_value_obj: Any = pdf_filestream._add_object(ArrayObject(af_list))
     pdf_filestream._root_object.update(
         {
             NameObject("/AF"): af_value_obj,
@@ -294,11 +301,15 @@ def _update_metadata_add_attachment(
                 NameObject("/Lang"): create_string_object(lang.replace("_", "-")),
             }
         )
-    metadata_txt_dict = _prepare_pdf_metadata_txt(pdf_metadata)
+    metadata_txt_dict: dict[str, str] = _prepare_pdf_metadata_txt(pdf_metadata)
     pdf_filestream.add_metadata(metadata_txt_dict)
 
 
-def _extract_xml_info(xml_data, level=None, metadata=None):
+def _extract_xml_info(
+    xml_data: bytes,
+    level: Optional[str] = None,
+    metadata: Optional[dict[str, str]] = None,
+) -> tuple[dict[str, str], str]:
     """
     Extract metadata and profile from XML further added to the PDF
     :param xml_data: XML data
@@ -310,23 +321,23 @@ def _extract_xml_info(xml_data, level=None, metadata=None):
     :return: Metadata and profile
     """
 
-    xml_etree = etree.fromstring(xml_data)
-    namespaces = xml_etree.nsmap
+    xml_etree: Any = etree.fromstring(xml_data)
+    namespaces: dict[str, str] = xml_etree.nsmap
 
     # get metadata
-    number_xpath = xml_etree.xpath(
+    number_xpath: list[Any] = xml_etree.xpath(
         "//rsm:ExchangedDocument/ram:ID", namespaces=namespaces
     )
-    number = number_xpath[0].text
-    seller_xpath = xml_etree.xpath(
+    number: str = number_xpath[0].text
+    seller_xpath: list[Any] = xml_etree.xpath(
         "//ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty/ram:Name",
         namespaces=namespaces,
     )
-    seller = seller_xpath[0].text
+    seller: str = seller_xpath[0].text
 
     if metadata is None:
         metadata = {}
-    pdf_metadata = {
+    pdf_metadata: dict[str, str] = {
         "author": metadata.get("author", seller),
         "keywords": metadata.get("keywords", "Factur-X"),
         "title": metadata.get("title", number),
@@ -336,14 +347,15 @@ def _extract_xml_info(xml_data, level=None, metadata=None):
     }
 
     # get profile
-    doc_id_xpath = xml_etree.xpath(
+    doc_id_xpath: list[Any] = xml_etree.xpath(
         "//rsm:ExchangedDocumentContext"
         "/ram:GuidelineSpecifiedDocumentContextParameter"
         "/ram:ID",
         namespaces=namespaces,
     )
-    doc_id = doc_id_xpath[0].text
+    doc_id: str = doc_id_xpath[0].text
 
+    profile: str
     if level is None:
         # autodetection of Factur-X profile
         profile = doc_id.split(":")[-1]
