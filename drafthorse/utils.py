@@ -1,17 +1,16 @@
 import logging
 import os
-from typing import Optional, Union
 
 logger = logging.getLogger("drafthorse")
 
 
-def validate_xml(xmlout: bytes, schema: Optional[str]) -> bytes:
+def validate_xml(xmlout: bytes, schema: str | None) -> bytes:
     try:
         from lxml import etree
     except ImportError:
         logger.warning("Could not validate output as LXML is not installed.")
         return xmlout
-    schema_obj: Optional[etree.XMLSchema] = None
+    schema_obj: etree.XMLSchema | None = None
     if schema is not None:
         if schema.startswith("FACTUR-X_"):
             schema = schema.replace("FACTUR-X_", "Factur-X_1.0.07_")

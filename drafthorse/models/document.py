@@ -1,4 +1,4 @@
-import xml.etree.cElementTree as ET
+import lxml.etree as ET
 from typing import TYPE_CHECKING
 
 from .container import StringContainer, Container
@@ -15,9 +15,6 @@ from .fields import (
     StringField,
 )
 from .trade import TradeTransaction
-
-if TYPE_CHECKING:
-    from xml.etree.ElementTree import Element as ETElement
 
 
 class GuidelineDocumentContextParameter(Element):
@@ -118,16 +115,16 @@ class Document(Element):
         for ns, url in self.__namespaces.items():
             ET.register_namespace(ns, url)
 
-    def serialize(self, schema: str = "FACTUR-X_BASIC") -> bytes:
+    def serialize(self, schema: str | None = "FACTUR-X_BASIC") -> bytes:
         # First pass
         xml = super().serialize(schema)
 
         # Second pass to ensure all namespaces are defined even if they are unused
-        root: ETElement = ET.fromstring(xml)
+        root = ET.fromstring(xml)
         for ns, url in self.__namespaces.items():
             if f"xmlns:{ns}".encode() not in xml:
-                root.set(f"xmlns:{ns}", url)
-        return ET.tostring(root, "utf-8", xml_declaration=True)  # type: ignore[return-value]
+                root.nsmap[ns] = url
+        return ET.tostring(root, xml_declaration=True)
 
     class Meta:
         namespace = NS_RSM

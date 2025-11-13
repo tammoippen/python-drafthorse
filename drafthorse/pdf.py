@@ -27,7 +27,7 @@
 import logging
 from datetime import datetime, timezone
 from io import BytesIO
-from typing import Any, Optional
+from typing import Any, Optional, cast
 from lxml import etree
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import (
@@ -123,8 +123,8 @@ def _get_original_output_intents(original_pdf: PdfReader) -> list[tuple[Any, Any
     """
     output_intents: list[tuple[Any, Any]] = []
     try:
-        pdf_root = original_pdf.trailer["/Root"]
-        ori_output_intents = pdf_root["/OutputIntents"]
+        pdf_root = original_pdf.root_object
+        ori_output_intents = cast(DictionaryObject, pdf_root["/OutputIntents"])
         for ori_output_intent in ori_output_intents:
             ori_output_intent_dict = ori_output_intent.get_object()
             dest_output_profile_dict = ori_output_intent_dict[
@@ -246,7 +246,9 @@ def _update_metadata_add_attachment(
     )
     filespec_obj: Any = pdf_filestream._add_object(filespec_dict)
     name_arrayobj_cdict: dict[Any, Any] = {fname_obj: filespec_obj}
-    name_arrayobj_content_sort: list[tuple[Any, Any]] = sorted(name_arrayobj_cdict.items(), key=lambda x: x[0])
+    name_arrayobj_content_sort: list[tuple[Any, Any]] = sorted(
+        name_arrayobj_cdict.items(), key=lambda x: x[0]
+    )
     name_arrayobj_content_final: list[Any] = []
     af_list: list[Any] = []
     for fname_obj, filespec_obj in name_arrayobj_content_sort:
@@ -262,7 +264,9 @@ def _update_metadata_add_attachment(
     )
     res_output_intents: list[Any] = []
     for output_intent_dict, dest_output_profile_dict in output_intents:
-        dest_output_profile_obj: Any = pdf_filestream._add_object(dest_output_profile_dict)
+        dest_output_profile_obj: Any = pdf_filestream._add_object(
+            dest_output_profile_dict
+        )
         # TODO detect if there are no other objects in output_intent_dest_obj
         # than /DestOutputProfile
         output_intent_dict.update(

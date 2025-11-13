@@ -1,7 +1,7 @@
 from typing import Any, TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from xml.etree.ElementTree import Element as ETElement
+    from lxml.etree import Element as ETElement
     from .elements import Element
 
 
