@@ -1,1 +1,1 @@
-version = "2025.2.0"
+version: str = "2025.2.0"

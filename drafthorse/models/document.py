@@ -1,4 +1,5 @@
-import xml.etree.cElementTree as ET
+import lxml.etree as ET
+from typing import TYPE_CHECKING
 
 from .container import StringContainer, Container
 from .note import IncludedNote
@@ -100,7 +101,7 @@ class Document(Element):
     context: DocumentContext = Field(DocumentContext, required=True)
     header: Header = Field(Header, required=True)
     trade: TradeTransaction = Field(TradeTransaction, required=True)
-    __namespaces = {
+    __namespaces: dict[str, str] = {
         "rsm": NS_RSM,
         "qdt": NS_QDT,
         "ram": NS_RAM,
@@ -109,12 +110,12 @@ class Document(Element):
         "udt": NS_UDT,
     }
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
         for ns, url in self.__namespaces.items():
             ET.register_namespace(ns, url)
 
-    def serialize(self, schema="FACTUR-X_BASIC"):
+    def serialize(self, schema: str | None = "FACTUR-X_BASIC") -> bytes:
         # First pass
         xml = super().serialize(schema)
 
@@ -122,8 +123,8 @@ class Document(Element):
         root = ET.fromstring(xml)
         for ns, url in self.__namespaces.items():
             if f"xmlns:{ns}".encode() not in xml:
-                root.set(f"xmlns:{ns}", url)
-        return ET.tostring(root, "utf-8", xml_declaration=True)
+                root.nsmap[ns] = url
+        return ET.tostring(root, xml_declaration=True)
 
     class Meta:
         namespace = NS_RSM

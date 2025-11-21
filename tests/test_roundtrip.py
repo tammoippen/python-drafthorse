@@ -4,7 +4,7 @@ import pytest
 from difflib import unified_diff
 from io import BytesIO
 from pypdf import PdfReader
-from xml.dom import minidom
+from lxml import etree
 
 from drafthorse.models.document import Document
 from drafthorse.pdf import attach_xml
@@ -23,14 +23,8 @@ def diff_xml(a, b):
 
 
 def prettify(xml, **kwargs):
-    try:
-        from lxml import etree
-    except ImportError:
-        reparsed = minidom.parseString(xml)
-        return reparsed.toprettyxml(indent="\t")
-    else:
-        parser = etree.XMLParser(remove_blank_text=True, **kwargs)
-        return etree.tostring(etree.fromstring(xml, parser), pretty_print=True)
+    parser = etree.XMLParser(remove_blank_text=True, **kwargs)
+    return etree.tostring(etree.fromstring(xml, parser), pretty_print=True)
 
 
 @pytest.mark.parametrize("filename", samples)
